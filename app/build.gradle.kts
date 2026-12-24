@@ -45,7 +45,7 @@ android {
         applicationId = "com.github.oheger.wificontrol"
         minSdk = defaultMinSdk.toInt()
         targetSdk = defaultTargetSdk.toInt()
-        versionCode = 3
+        versionCode = 4
         versionName = "1.0-RC1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
