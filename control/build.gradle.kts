@@ -16,28 +16,27 @@
  * SPDX-License-Identifier: Apache-2.0
  * License-Filename: LICENSE
  */
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("kapt")
-
     alias(libs.plugins.android.library)
     alias(libs.plugins.hilt.dagger)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
 }
 
-val defaultCompileSdk: String by project
-val defaultMinSdk: String by project
-val defaultJvmTarget: String by project
-val javaCompileVersion: String by project
-val jvmToolChainVersion: String by project
+val defaultCompileSdk = providers.gradleProperty("defaultCompileSdk").get()
+val defaultCompileSdkMinor = providers.gradleProperty("defaultCompileSdkMinor").get()
+val defaultMinSdk = providers.gradleProperty("defaultMinSdk").get()
+val defaultJvmTarget = providers.gradleProperty("defaultJvmTarget").get()
+val javaCompileVersion = providers.gradleProperty("javaCompileVersion").get()
 
 android {
     namespace = "com.github.oheger.wificontrol.control"
-    compileSdk = defaultCompileSdk.toInt()
+    compileSdk {
+        version = release(defaultCompileSdk.toInt()) {
+            minorApiLevel = defaultCompileSdkMinor.toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = defaultMinSdk.toInt()
@@ -56,14 +55,6 @@ android {
         sourceCompatibility = JavaVersion.toVersion(javaCompileVersion)
         targetCompatibility = JavaVersion.toVersion(javaCompileVersion)
     }
-    kotlin {
-        target {
-            compilerOptions {
-                jvmTarget = JvmTarget.fromTarget(defaultJvmTarget)
-                freeCompilerArgs = listOf("-opt-in=kotlin.time.ExperimentalTime")
-            }
-        }
-    }
     testOptions {
         unitTests.all {
             it.useJUnitPlatform()
@@ -76,10 +67,10 @@ android {
 }
 
 kotlin {
-    // This is needed to avoid an error due to incompatible Java target versions between the
-    // 'compileReleaseJavaWithJavac' and 'kaptGenerateStubsReleaseKotlin' tasks; the latter uses as target the
-    // local JDK used to execute the Gradle build.
-    jvmToolchain(jvmToolChainVersion.toInt())
+    compilerOptions {
+        jvmTarget = JvmTarget.fromTarget(defaultJvmTarget)
+        freeCompilerArgs = listOf("-opt-in=kotlin.time.ExperimentalTime")
+    }
 }
 
 dependencies {
@@ -89,7 +80,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)
 
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
+    ksp(libs.kotlin.metadata.jvm)
 
     testImplementation(libs.coroutines.test)
     testImplementation(libs.kotest.assertions)

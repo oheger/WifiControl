@@ -16,30 +16,29 @@
  * SPDX-License-Identifier: Apache-2.0
  * License-Filename: LICENSE
  */
-@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("kapt")
-
     alias(libs.plugins.android.library)
     alias(libs.plugins.hilt.dagger)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.protobuf)
 }
 
-val defaultCompileSdk: String by project
-val defaultMinSdk: String by project
-val defaultJvmTarget: String by project
-val javaCompileVersion: String by project
-val jvmToolChainVersion: String by project
-val protocVersion: String by project
+val defaultCompileSdk = providers.gradleProperty("defaultCompileSdk").get()
+val defaultCompileSdkMinor = providers.gradleProperty("defaultCompileSdkMinor").get()
+val defaultMinSdk = providers.gradleProperty("defaultMinSdk").get()
+val defaultJvmTarget = providers.gradleProperty("defaultJvmTarget").get()
+val javaCompileVersion = providers.gradleProperty("javaCompileVersion").get()
+val protocVersion = providers.gradleProperty("protocVersion").get()
 
 android {
     namespace = "com.github.oheger.wificontrol.persistence"
-    compileSdk = defaultCompileSdk.toInt()
+    compileSdk {
+        version = release(defaultCompileSdk.toInt()) {
+            minorApiLevel = defaultCompileSdkMinor.toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = defaultMinSdk.toInt()
@@ -58,13 +57,6 @@ android {
         sourceCompatibility = JavaVersion.toVersion(javaCompileVersion)
         targetCompatibility = JavaVersion.toVersion(javaCompileVersion)
     }
-    kotlin {
-        target {
-            compilerOptions {
-                jvmTarget = JvmTarget.fromTarget(defaultJvmTarget)
-            }
-        }
-    }
     testOptions {
         unitTests.all {
             it.useJUnitPlatform()
@@ -77,10 +69,9 @@ android {
 }
 
 kotlin {
-    // This is needed to avoid an error due to incompatible Java target versions between the
-    // 'compileReleaseJavaWithJavac' and 'kaptGenerateStubsReleaseKotlin' tasks; the latter uses as target the
-    // local JDK used to execute the Gradle build.
-    jvmToolchain(jvmToolChainVersion.toInt())
+    compilerOptions {
+        jvmTarget = JvmTarget.fromTarget(defaultJvmTarget)
+    }
 }
 
 protobuf {
@@ -108,7 +99,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.protobufJavaLite)
 
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
+    ksp(libs.kotlin.metadata.jvm)
 
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.kotest.runner.junit)
